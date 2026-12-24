@@ -29,6 +29,7 @@
     <Message Text="dxpVersion: $(dxpVersion)" Importance="High" />
     <Message Text="pkgSrv: $(pkgSrv)" Importance="High" />
     <Message Text="proxy: $(proxy)" Importance="High" />
+    <Message Text="pkgSha: $(pkgSha)" Importance="High" />
     <Message Text="wDxpOpt: $(wDxpOpt)" Importance="High" />
     <Message Text="peExpList: $(peExpList)" Importance="High" />
     <Message Text="kForce: $(kForce)" Importance="High" />

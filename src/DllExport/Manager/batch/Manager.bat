@@ -90,6 +90,7 @@ set "dxpDebug="
 set "buildInfo="
 set "gMsbPath="
 set "pkgLink="
+set "pkgSha="
 set "peVcmd="
 set "kForce="
 set "mgrUp="
@@ -163,6 +164,7 @@ echo -packages {path}      - A common directory for packages.
 echo -server {url}         - Url for searching remote packages.
 echo -proxy {cfg}          - To use proxy. The format: [usr[:pwd]@]host[:port]
 echo -pkg-link {uri}       - Direct link to package from the source via specified URI.
+echo -pkg-sha {hash}       - Expected sha1 or sha256 of the package. Checked when receiving, before unpacking.
 echo -force                - Aggressive behavior, e.g. like removing pkg when updating.
 echo -no-mgr               - Do not use %~n0 for automatic restore the remote package.
 echo -mgr-up               - Updates %~n0 to version from '-dxp-version'.
@@ -183,6 +185,7 @@ echo Samples
 echo -------
 echo %~n0 -action Configure -force -pkg-link https://host/v1.7.4.nupkg
 echo %~n0 -action Restore -sln-file "Conari.sln"
+echo %~n0 -action Configure -dxp-version 1.8.1 -pkg-sha {hash}
 echo %~n0 -proxy guest:1234@10.0.2.15:7428 -action Configure
 echo %~n0 -pe -list-all -hex -i bin\regXwild.dll
 echo.
@@ -280,6 +283,17 @@ set key=!arg[%idx%]!
         
         set pkgLink=!v!
         set dxpVersion=!key!
+
+        goto continue
+    ) else if [!key!]==[-pkg-sha] ( set /a "idx+=1" & call :eval arg[!idx!] v
+
+        :: an empty value must not turn off the check
+        if not defined v (
+            echo Provide the expected sha1 or sha256 for -pkg-sha>&2
+            set /a EXIT_CODE=%ERROR_FAILED%
+            goto endpoint
+        )
+        set pkgSha=!v!
 
         goto continue
     ) else if [!key!]==[-force] ( 
@@ -411,6 +425,11 @@ if not exist !wzTarget! (
 
     call :dbgprint "-pkg-link = " pkgLink
     call :dbgprint "-server = " pkgSrv
+    call :dbgprint "-pkg-sha = " pkgSha
+
+    :: GetNuTool format: id[/version][?hash][:path]
+    :: hash: 40 digits is sha1, 64 digits is sha256; GetNuTool selects it by length
+    if defined pkgSha set "reqPkg=!reqPkg!?!pkgSha!"
 
     if defined pkgLink (
         set pkgSrv=!pkgLink!
@@ -426,6 +445,7 @@ if not exist !wzTarget! (
         ) else (
             set "reqPkg=:!wPkgPath!"
         )
+        if defined pkgSha set "reqPkg=?!pkgSha!!reqPkg!"
     )
 
     :: https://github.com/3F/DllExport/issues/74
