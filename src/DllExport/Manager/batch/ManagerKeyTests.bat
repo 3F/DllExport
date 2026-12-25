@@ -144,6 +144,60 @@ set exec=%mgrFile% -tests "ManagerKeyTests.targets" -pkg-link "..\..\DllExport.$
 
     ::_______ ------ ______________________________________
 
+    :: -pkg-sha, sha1 with a different hash: the package must not be unpacked
+    set "_shaDir=shapackages" & set "_shaPkg=!_shaDir!\DllExport.-pkg-link"
+    call a unsetDir "%_shaDir%"
+
+    call a startTest "-action Default -packages `%_shaDir%` -pkg-sha cccccccccccccccccccccccccccccccccccccccc" || goto x
+        call a findInStreamOrFail "[x]" 1,n || goto x
+        call a getSha1At !n! _shaActual 45
+        call a findInStreamOrFail "pkgSha: cccccccccccccccccccccccccccccccccccccccc" || goto x
+        call a checkFsNo "%_shaPkg%" || goto x
+    call a completeTest
+    ::_____________________________________________________
+
+
+    ::_______ ------ ______________________________________
+
+    :: -pkg-sha, sha1 of the package
+    call a startTest "-action Default -packages `%_shaDir%` -pkg-sha !_shaActual!" || goto x
+        call a findInStreamOrFail "!_shaActual! ... !_shaActual!" || goto x
+        call a checkFs "%_shaPkg%" "build_info.txt" || goto x
+    call a completeTest
+    call a unsetDir "%_shaDir%"
+    ::_____________________________________________________
+
+
+    ::_______ ------ ______________________________________
+
+    :: TODO: waiting for release of GetNuTool
+    :: :: -pkg-sha, sha256 with a different hash: the package must not be unpacked
+    :: call a startTest "-action Default -packages `%_shaDir%` -pkg-sha cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc" || goto x
+    ::     call a findInStreamOrFail "[x]" 1,n || goto x
+    ::     call a getSha256At !n! _shaActual 69
+    ::     call a checkFsNo "%_shaPkg%" || goto x
+    :: call a completeTest
+    ::
+    :: :: -pkg-sha, sha256 of the package
+    :: call a startTest "-action Default -packages `%_shaDir%` -pkg-sha !_shaActual!" || goto x
+    ::     call a findInStreamOrFail "!_shaActual! ... !_shaActual!" || goto x
+    ::     call a checkFs "%_shaPkg%" "build_info.txt" || goto x
+    :: call a completeTest
+    :: call a unsetDir "%_shaDir%"
+    ::_____________________________________________________
+
+
+    ::_______ ------ ______________________________________
+
+    :: -pkg-sha without a value
+    call a startTest "-action Default -pkg-sha" || goto x
+        call a findInStreamOrFail "Provide the expected sha1 or sha256 for -pkg-sha" || goto x
+    call a completeTest
+    ::_____________________________________________________
+
+
+    ::_______ ------ ______________________________________
+
     call a startTest "-pe-exp-list `bin\Debug\regXwild.dll`" || goto x
         call a msgOrFailAt 1 "Module 'bin\Debug\regXwild.dll' is not found" || goto x
     call a completeTest
